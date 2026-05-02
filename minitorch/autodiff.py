@@ -48,6 +48,26 @@ def central_difference(f: Callable[..., float], *vals: float, arg: int = 0, epsi
 
 
 @dataclass
+class Context:
+    """
+    Context class is used by `Function` to store information during the forward pass.
+    """
+
+    no_grad: bool = False
+    saved_values: Tuple[Any, ...] = ()
+
+    def save_for_backward(self, *values: Any) -> None:
+        "Store the given `values` if they need to be used during backpropagation."
+        if self.no_grad:
+            return
+        self.saved_values = values
+
+    @property
+    def saved_tensors(self) -> Tuple[Any, ...]:
+        return self.saved_values
+
+
+@dataclass
 class Variable:
     """
     A node in the computation graph.
@@ -130,7 +150,7 @@ def topological_sort(variable: Variable) -> List[Variable]:
     return order
 
 
-def backpropagate(variable: Variable, deriv: float = 1.0) -> None:
+def backpropagate(variable: Variable, deriv: Any) -> None:
     """
     Run backpropagation starting from variable.
 
@@ -138,37 +158,40 @@ def backpropagate(variable: Variable, deriv: float = 1.0) -> None:
 
     Args:
         variable: Output variable to differentiate (e.g., loss)
-        deriv: Gradient of variable (default 1.0 for scalar loss)
+        deriv: Gradient of variable
     """
-    # Get variables in topological order
     sorted_vars = topological_sort(variable)
+    sorted_vars = list(reversed(sorted_vars))
 
-    # Process in REVERSE topological order (output first)
-    sorted_vars = list(reversed(sorted_vars))  # Q3: Reverse what?
-
-    # Initialize gradient of output
-    variable.derivative = deriv
+    # Track gradients by variable id to avoid attribute pollution
+    grad_map: dict = {id(variable): deriv}
 
     for var in sorted_vars:
+        var_grad = grad_map.get(id(var))
+        if var_grad is None:
+            continue
+
         if var.is_leaf():
-            # Leaf variables just accumulate gradients, nothing to propagate
+            var.accumulate_derivative(var_grad)
             continue
 
-        if var.derivative is None:
-            # No gradient reached this node (disconnected)
-            continue
-
-        # Get the function that created this variable
         history = var.history
         if history is None or history.last_fn is None:
             continue
 
-        # Call backward to get gradients for inputs
-        backward_fn = history.last_fn.backward
-        ctx = history.ctx
-        input_grads = backward_fn(ctx, var.derivative)  # Q4: Pass what context?
+        if hasattr(var, 'chain_rule'):
+            # Tensor path: chain_rule handles broadcasting via expand
+            pairs = var.chain_rule(var_grad)
+        else:
+            # Scalar path: call backward directly
+            input_grads = history.last_fn.backward(history.ctx, var_grad)
+            pairs = zip(history.inputs, input_grads)
 
-        # Accumulate gradients to input variables
-        for input_var, grad in zip(history.inputs, input_grads):
-            if grad is not None:
-                input_var.accumulate_derivative(grad)  # Q5: Accumulate what?
+        for input_var, grad in pairs:
+            if grad is None or input_var.is_constant():
+                continue
+            vid = id(input_var)
+            if vid in grad_map:
+                grad_map[vid] = grad_map[vid] + grad
+            else:
+                grad_map[vid] = grad

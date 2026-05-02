@@ -124,6 +124,7 @@ class Scalar(Variable):
 
     def relu(self) -> Scalar:
         return ReLU.apply(self)
+        
     def backward(self, deriv: float = 1.0) -> None:
         """
         Compute gradients for all variables in the computation graph.
