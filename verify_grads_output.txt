@@ -1,0 +1,18 @@
+============================================================
+Gradient Verification: MiniTorch vs PyTorch
+============================================================
+
+Expression 1: f(x) = sum(sigmoid(x))  [x shape (3,)]
+  [PASS] d/dx sum(sigmoid(x))  max_diff=0.00e+00
+
+Expression 2: f(x,y) = sum(x*y + relu(x-y))  [x,y shape (4,)]
+  [PASS] d/dx sum(x*y + relu(x-y))  max_diff=0.00e+00
+  [PASS] d/dy sum(x*y + relu(x-y))  max_diff=0.00e+00
+
+Expression 3: f(x) = sum(log(exp(x) + 1))  [softplus, x shape (3,)]
+  [PASS] d/dx sum(log(exp(x)+1))  max_diff=0.00e+00
+
+============================================================
+Results: 4 passed, 0 failed
+============================================================
+All gradients match within 1e-4 — PASS

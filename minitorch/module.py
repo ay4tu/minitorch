@@ -21,6 +21,10 @@ class Parameter:
             return self.value.shape
         return ()
     
+    def update(self, value: Any) -> None:
+        """Replace the parameter value."""
+        self.value = value
+
     def __repr__(self):
         return f"Parameter(value={self.value})"
 

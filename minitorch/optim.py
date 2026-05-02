@@ -31,7 +31,9 @@ class SGD(Optimizer):
                 continue
             if hasattr(p.value, "derivative"):
                 if p.value.derivative is not None:
-                    p.update(Scalar(p.value.data - self.lr * p.value.derivative))
+                    new_s = Scalar(p.value.data - self.lr * p.value.derivative)
+                    new_s.requires_grad_(True)
+                    p.update(new_s)
             elif hasattr(p.value, "grad"):
                 if p.value.grad is not None:
                     new_val = (p.value - self.lr * p.value.grad).detach()
