@@ -11,3 +11,5 @@ __version__ = "0.1.0"
 # from .module import *     # Module 0.4
 
 from .autodiff import central_difference
+from .scalar import Scalar
+
