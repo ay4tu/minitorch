@@ -97,34 +97,44 @@ def relu_back(x: float, grad: float) -> float:
 # TODO: Implement these in Task 0.3
 def map(fn: Callable[[float], float]) -> Callable[[Iterable[float]], Iterable[float]]:
     """Higher-order map function."""
-    raise NotImplementedError("Implement in Task 0.3")
+    def mapped(ls: Iterable[float]) -> Iterable[float]:
+        return [fn(x) for x in ls]
+    return mapped
 
 
 def zipWith(fn: Callable[[float, float], float]) -> Callable[[Iterable[float], Iterable[float]], Iterable[float]]:
     """Higher-order zipWith function."""
-    raise NotImplementedError("Implement in Task 0.3")
+    def zipped(ls1: Iterable[float], ls2: Iterable[float]) -> Iterable[float]:
+        return [fn(x, y) for x, y in zip(ls1, ls2)]
+
+    return zipped
 
 
 def reduce(fn: Callable[[float, float], float], init: float) -> Callable[[Iterable[float]], float]:
     """Higher-order reduce function."""
-    raise NotImplementedError("Implement in Task 0.3")
+    def reduced(ls: Iterable[float]) -> float:
+        result = init
+        for x in ls:
+            result = fn(x, result)
+        return result
 
+    return reduced
 
 def sum(ls: Iterable[float]) -> float:
     """Sum using reduce."""
-    raise NotImplementedError("Implement in Task 0.3")
+    return reduce(add, 0.0)(ls)
 
 
 def prod(ls: Iterable[float]) -> float:
     """Product using reduce."""
-    raise NotImplementedError("Implement in Task 0.3")
+    return reduce(mul, 1.0)(ls)
 
 
 def negList(ls: Iterable[float]) -> Iterable[float]:
     """Negate list using map."""
-    raise NotImplementedError("Implement in Task 0.3")
+    return map(neg)(ls)
 
 
 def addLists(ls1: Iterable[float], ls2: Iterable[float]) -> Iterable[float]:
     """Add lists using zipWith."""
-    raise NotImplementedError("Implement in Task 0.3")
+    return zipWith(add)(ls1, ls2)
