@@ -1,17 +1,13 @@
-from minitorch.datasets import simple
+import math
+from minitorch.autodiff import central_difference
 
+def exp_func(x):
+    return math.exp(x)
 
-def assert_close(a: float, b: float, tol: float = 1e-6) -> None:
-    """Assert that two floats are within tol of each other."""
-    assert abs(a - b) < tol, f"Expected {a} close to {b}, difference={abs(a-b)}"
+# True derivative of e^x at x=1 is e^1 ≈ 2.718
+true_derivative = math.e
 
-
-def simple_classifier(x: float, y: float) -> int:
-    return 1 if x >= 0.5 else 0
-
-
-if __name__ == "__main__":
-    X, y_true = simple(1000)
-    correct = sum(1 for (x, y), label in zip(X, y_true)
-                  if simple_classifier(x, y) == label)
-    print(f"Accuracy: {correct / len(X):.2%}")
+for eps in [1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12]:
+    approx = central_difference(exp_func, 1.0, epsilon=eps)
+    error = abs(approx - true_derivative)
+    print(f"epsilon={eps:.0e}: approx={approx:.10f}, error={error:.2e}")
